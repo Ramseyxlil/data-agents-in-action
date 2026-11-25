@@ -22,6 +22,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TODO_WIDTH = 74
+COPIED_SUFFIXES = {".py", ".yaml"}
 
 # Stubbed files keep every import the finished file has, so the reader
 # doesn't have to guess them. Ruff would flag them as unused, so the
@@ -117,8 +118,11 @@ def build_start(chapter_dir):
     stubs = load_stubs(chapter_dir)
     end = chapter_dir / "end"
     files = {}
-    # Only the chapter's own modules. Tests and results stay in end/.
-    for path in sorted(end.glob("*.py")):
+    # Only the chapter's own modules and the data files they read
+    # (chapter 3's semantic_model.yaml). Tests and results stay in end/.
+    paths = [path for path in end.iterdir()
+             if path.is_file() and path.suffix in COPIED_SUFFIXES]
+    for path in sorted(paths):
         text = path.read_text(encoding="utf-8")
         if path.name in stubs:
             lines = stub_functions(text, stubs[path.name])

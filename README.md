@@ -80,6 +80,9 @@ Chapters with code so far:
   (listing 1.1) and the numbers the chapter quotes.
 - `ch02/`: chapter 2, your first working data agent. A plain Python
   agent loop with a run_sql tool and a structured answer.
+- `ch03/`: chapter 3, connect the agent to real company data. A
+  semantic model, an MCP server, and queries that run on behalf of
+  the person asking.
 
 ## Meet Kora
 

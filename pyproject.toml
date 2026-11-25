@@ -16,7 +16,7 @@ license = "MIT"
 packages = ["kora"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "ch02/end/tests"]
+testpaths = ["tests", "ch02/end/tests", "ch03/end/tests"]
 # importlib mode names each test module by its full path, so every
 # chapter can have its own test_agent.py without clashing. It no
 # longer adds folders to sys.path, so the repo root goes on it here

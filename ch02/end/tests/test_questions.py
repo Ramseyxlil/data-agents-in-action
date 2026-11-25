@@ -101,6 +101,25 @@ def test_h2_accepts_gap_dollars_or_attainment(kora_db):
     assert round(accepted[2][1], 1) == 97.0
 
 
+def test_h4_accepts_percent_or_dollar_change(kora_db):
+    """'Down 6%' and 'down $7,187.28' both answer h4."""
+    accepted = accepted_answers(question("h4"), kora_db)
+    assert [kind for kind, _ in accepted] == ["percent", "money"]
+    assert accepted[1][1] == -7187.28
+
+
+@pytest.mark.parametrize("number, verdict", [
+    (-7187.28, "PASS"),
+    (7187.28, "WRONG"),
+    (-8798.09, "WRONG"),
+    (-6.0, "PASS"),
+])
+def test_h4_verdicts(kora_db, number, verdict):
+    """The dollar change needs the right sign, like the percent."""
+    accepted = accepted_answers(question("h4"), kora_db)
+    assert judge(accepted, answered(number)) == verdict
+
+
 @pytest.mark.parametrize("number, verdict", [
     (-49060.68, "PASS"),
     (49060.68, "WRONG"),

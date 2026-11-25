@@ -49,7 +49,10 @@ EXPECTED_DIRS += CHAPTERS + APPENDIXES
 
 # These settings are not secrets, so they may ship with a default.
 # Everything else in .env.example must be blank.
-NON_SECRET_SETTINGS = {"MODEL_PROVIDER", "KORA_DB_PATH"}
+# KORA_SIGNING_KEY ships with a made-up local value, so chapter 3
+# runs out of the box. It protects nothing real.
+NON_SECRET_SETTINGS = {"MODEL_PROVIDER", "KORA_DB_PATH",
+                       "KORA_SIGNING_KEY"}
 
 # The repo doesn't use these words anywhere, not even in this file, so
 # each one is split in two and joined back together here.
@@ -94,6 +97,16 @@ PROVIDER_NAME_ALLOWED = {
     "ch02/start/models.py",
     "ch02/start/ask.py",
     "ch02/start/break_it.py",
+    "ch03/README.md",
+    "ch03/end/models.py",
+    "ch03/end/ask.py",
+    "ch03/end/who_sees_what.py",
+    "ch03/end/compare_sources.py",
+    "ch03/end/tests/test_live.py",
+    "ch03/start/models.py",
+    "ch03/start/ask.py",
+    "ch03/start/who_sees_what.py",
+    "ch03/start/compare_sources.py",
 }
 
 # data/ holds the generated database, which git never sees, so it is

@@ -1,0 +1,47 @@
+# The functions in ch03/end that the reader writes, and the TODO hint
+# scripts/make_start.py leaves in their place in ch03/start.
+#
+# Rebuild ch03/start after changing ch03/end or this file:
+#     python scripts/make_start.py ch03
+#
+# Long hints can wrap over several lines. Extra spaces and line breaks
+# are squashed into single spaces.
+
+[stubs."semantic.py"]
+compile_query = """
+    check_names(), group the measures by fact, build one fact_query()
+    per fact (it adds the allowed_regions rule), then join the facts
+    on group_by with FULL JOIN ... USING, or CROSS JOIN if there is no
+    group_by. Return (sql, params)."""
+
+[stubs."identity.py"]
+sign_in = """
+    find_person() in app_users, add aud=AGENT_AUDIENCE, iat=now and
+    exp=now + SIGN_IN_SECONDS, then encode()."""
+verify = """
+    split into three parts, compare the signature with
+    hmac.compare_digest, check the header, then exp and aud. Raise
+    TokenError saying which check failed. Return the claims."""
+exchange_on_behalf_of = """
+    verify() the sign-in token for AGENT_AUDIENCE, then encode() new
+    claims with the same sub, name, role and regions, the data
+    audience and scope, azp=AGENT_AUDIENCE, and an exp that is
+    DATA_TOKEN_SECONDS away but never later than the sign-in's."""
+
+[stubs."token_cache.py"]
+"TokenCache.get_or_exchange" = """
+    verify the sign-in token to get sub, key the cache on (sub,
+    audience, scope), reuse a cached token that still verifies at
+    now() + margin_s, otherwise exchange and store a new one."""
+
+[stubs."connections.py"]
+"OnBehalfOfConnection.__init__" = """
+    verify() the data token for DATA_AUDIENCE, check DATA_SCOPE is in
+    its scope, then offer only a SemanticModelSource limited to the
+    token's regions, running as the token's sub."""
+
+[stubs."mcp_server.py"]
+query_semantic_model = """
+    without require_token, run as ServiceAccountConnection. With it,
+    refuse a missing or bad token, else use OnBehalfOfConnection. Run
+    the query and return (result, connection.who, trace[0])."""

@@ -70,6 +70,21 @@ goal AS (
       AND t.fiscal_year = 2027 AND t.fiscal_quarter = 1
 )"""
 
+
+# North's completed-order revenue for the last two Monday to Sunday
+# weeks. h4's percent answer and its dollar answer both start here.
+NORTH_WEEKS = """
+WITH weeks AS (
+    SELECT
+        SUM(o.revenue) FILTER (WHERE o.order_date
+            BETWEEN DATE '2026-08-03' AND DATE '2026-08-09') AS last,
+        SUM(o.revenue) FILTER (WHERE o.order_date
+            BETWEEN DATE '2026-07-27' AND DATE '2026-08-02') AS prev
+    FROM orders o
+    JOIN stores s ON o.store_id = s.store_id
+    WHERE s.region = 'North' AND o.status = 'completed'
+)"""
+
 QUESTIONS = [
     Question(
         id="e1", level="easy", kind="count",
@@ -175,19 +190,17 @@ WHERE s.region = 'North' AND c.fiscal_year = 2024
                  "week looks far worse in invoices. The week runs "
                  "Monday to Sunday and the weekly figure is completed "
                  "orders, as in ch01/numbers.json.",
-        truth_sql="""
-WITH weeks AS (
-    SELECT
-        SUM(o.revenue) FILTER (WHERE o.order_date
-            BETWEEN DATE '2026-08-03' AND DATE '2026-08-09') AS last,
-        SUM(o.revenue) FILTER (WHERE o.order_date
-            BETWEEN DATE '2026-07-27' AND DATE '2026-08-02') AS prev
-    FROM orders o
-    JOIN stores s ON o.store_id = s.store_id
-    WHERE s.region = 'North' AND o.status = 'completed'
-)
+        truth_sql=NORTH_WEEKS + """
 SELECT (last - prev) / prev * 100 FROM weeks
+""",
+        alternates=(
+            # "Down $7,187.28 on the week before" is right too.
+            Alternate(
+                label="dollar change", kind="money",
+                truth_sql=NORTH_WEEKS + """
+SELECT last - prev FROM weeks
 """),
+        )),
 ]
 
 # The hard questions must agree with what chapter 1 already printed.
@@ -212,11 +225,17 @@ def north_q1_attainment(numbers):
     return net / numbers["north_fy2027q1_target"] * 100
 
 
+def north_week_dollar_change(numbers):
+    """North's last week minus the week before, from numbers.json."""
+    return numbers["north_week_last"] - numbers["north_week_prev"]
+
+
 # (question id, alternate label) -> (decimal places, how to work the
 # value out from numbers.json)
 NUMBERS_ALTERNATES = {
     ("h2", "dollar gap"): (2, north_q1_dollar_gap),
     ("h2", "attainment"): (1, north_q1_attainment),
+    ("h4", "dollar change"): (2, north_week_dollar_change),
 }
 
 
