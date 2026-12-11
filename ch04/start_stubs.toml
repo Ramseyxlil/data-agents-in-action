@@ -36,6 +36,11 @@ hint_for = """
 fanout_check = """
     parse, map aliases, find summed_aliases(). For each join from
     inflating_joins(), warn once per summed alias it repeats."""
+keyless_join_check = """
+    parse; for each SELECT, keep the real tables from aliases() that
+    source_names() also names. For each join from keyless_joins(),
+    warn if aggregate_of() finds one, naming the table, the earlier
+    tables (listed()) and the aggregate."""
 reconcile = """
     trusted_total(); none means status no_total. Take
     single_number() from the result and compare within 0.005: match

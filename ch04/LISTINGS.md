@@ -21,7 +21,7 @@ line is 76 characters or fewer, and no listing is over 30 lines.
 | 4.6 | Choosing a repair hint | `repair.py` | `hint_for` | 16 |
 | 4.7 | Repair tries | `agent.py` | `offer_repair` | 27 |
 | 4.8 | Repeating joins | `failure_modes.py` | `inflating_joins` | 21 |
-| 4.9 | ON filter | `failure_modes.py` | `left_join_filter_check` | 24 |
+| 4.9 | A keyless join | `failure_modes.py` | `keyless_join_check` | 24 |
 | 4.10 | Reconciling totals | `failure_modes.py` | `reconcile` | 20 |
 | 4.11 | The guarded run_sql | `tools.py` | `guarded_run_sql` | 22 |
 
@@ -35,7 +35,7 @@ What each listing shows, in more words:
 - 4.6: choosing a repair hint for an error.
 - 4.7: repair tries, where only certain mistakes count.
 - 4.8: finding joins that repeat rows, keys checked together.
-- 4.9: a filter in a LEFT JOIN's ON clause that filters nothing.
+- 4.9: a join with no key, only filters, so a total repeats a row.
 - 4.10: reconciling with finance's closed totals.
 - 4.11: the run_sql tool with every guard.
 
@@ -60,13 +60,14 @@ Not printed, but in the repo:
   output.
 - `column_hint`, `table_hint`, `type_hint`, `text_filters`,
   `filter_values` and `uses_a_try` in `repair.py`.
-- `fanout_check` and `grain_check` in `failure_modes.py`. The chapter
-  shows their warnings as output.
+- `fanout_check`, `grain_check` and `left_join_filter_check` in
+  `failure_modes.py`. The chapter shows their warnings as output.
 - `conjuncts`, `constant_filters`, `join_edges`, `repeats`,
   `summed_aliases`, `pins`, `left_join_pins`, `source_names`,
-  `single_number`, `asked_period` and `trusted_total` in
+  `used_elsewhere`, `links`, `keyless_joins`, `aggregate_of`,
+  `listed`, `single_number`, `asked_period` and `trusted_total` in
   `failure_modes.py`.
-- `after_checks` in `tools.py`, which runs the four failure-mode
+- `after_checks` in `tools.py`, which runs the five failure-mode
   checks on a clean result.
 - `Guards` in `agent.py`, the switches for each guard, shown as a
   snippet.

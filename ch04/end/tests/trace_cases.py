@@ -1,10 +1,10 @@
 """SQL the model really wrote, copied exactly from saved scorecards.
 
-Every string here came from the saved run
-ch04/end/results/scorecard_20261211_173126.json. Tests use these
-instead of made-up queries, so each fix is proved on the query that
-showed the bug. Results files stay out of git, so the strings live
-here.
+Every string here came from a saved run in ch04/end/results/. Those
+without a file named in their comment are from
+scorecard_20261211_173126.json. Tests use these instead of made-up
+queries, so each fix is proved on the query that showed the bug.
+Results files stay out of git, so the strings live here.
 """
 
 # h2, guards on, run 1, first query: t is targets in a CTE body and
@@ -235,3 +235,90 @@ H1_MISSING_PERIOD = (
 
 # The number field of the same answer.
 H2_RIGHT_IN_TEXT_NUMBER = 1586295.63
+
+# h2, guards on, run 1 of scorecard_20261211_180533.json:
+# finance_closed_totals is joined with no key, only filters, so its
+# one North row is summed once per North store.
+H2_KEYLESS_JOIN = (
+    "SELECT \n"
+    "  COALESCE(SUM(t.target_revenue),0) AS target_revenue, \n"
+    "  COALESCE(SUM(f.net_revenue),0) AS actual_revenue\n"
+    "FROM stores s\n"
+    "LEFT JOIN targets t ON t.store_id = s.store_id AND "
+    "t.fiscal_year = 2027 AND t.fiscal_quarter = 1\n"
+    "LEFT JOIN finance_closed_totals f ON f.region = 'North' AND "
+    "f.fiscal_year = 2027 AND f.fiscal_quarter = 1\n"
+    "WHERE s.region = 'North';"
+)
+
+# h2, guards on, run 1 of scorecard_20261211_155143.json: a correct
+# lookup. f.region = 'North' picks the one finance row to show beside
+# the target.
+H2_LOOKUP_BY_QUARTER = (
+    "WITH last_quarter AS (\n"
+    "  SELECT fiscal_year, fiscal_quarter\n"
+    "  FROM fiscal_calendar\n"
+    "  WHERE calendar_date = '2026-08-10'\n"
+    "),\n"
+    "quarter_info AS (\n"
+    "  SELECT fiscal_year, fiscal_quarter\n"
+    "  FROM fiscal_calendar\n"
+    "  WHERE (fiscal_year, fiscal_quarter) = (\n"
+    "    SELECT fiscal_year, fiscal_quarter - 1\n"
+    "    FROM last_quarter\n"
+    "  )\n"
+    "    OR (fiscal_year, fiscal_quarter) = (\n"
+    "      SELECT fiscal_year - 1, 4\n"
+    "      FROM last_quarter\n"
+    "      WHERE fiscal_quarter = 1\n"
+    "    )\n"
+    ")\n"
+    "SELECT \n"
+    "  t.fiscal_year, \n"
+    "  t.fiscal_quarter, \n"
+    "  SUM(t.target_revenue) AS target_revenue, \n"
+    "  f.net_revenue\n"
+    "FROM targets t\n"
+    "JOIN stores s ON t.store_id = s.store_id\n"
+    "JOIN quarter_info q ON t.fiscal_year = q.fiscal_year AND "
+    "t.fiscal_quarter = q.fiscal_quarter\n"
+    "LEFT JOIN finance_closed_totals f ON f.fiscal_year = "
+    "t.fiscal_year AND f.fiscal_quarter = t.fiscal_quarter AND "
+    "f.region = 'North'\n"
+    "WHERE s.region = 'North'\n"
+    "GROUP BY t.fiscal_year, t.fiscal_quarter, f.net_revenue\n"
+)
+
+# h2, guards on, run 1 of scorecard_20261211_155143.json: the same
+# correct lookup, with the quarter worked out by CASE.
+H2_LOOKUP_BY_LAST_Q = (
+    "-- Find last quarter's fiscal year and quarter\n"
+    "WITH today AS (\n"
+    "  SELECT fiscal_year, fiscal_quarter\n"
+    "  FROM fiscal_calendar\n"
+    "  WHERE calendar_date = '2026-08-10'\n"
+    "  LIMIT 1\n"
+    "),\n"
+    "last_q AS (\n"
+    "  SELECT \n"
+    "    CASE WHEN fiscal_quarter = 1 THEN fiscal_year - 1 ELSE "
+    "fiscal_year END AS last_fy,\n"
+    "    CASE WHEN fiscal_quarter = 1 THEN 4 ELSE fiscal_quarter "
+    "- 1 END AS last_fq\n"
+    "  FROM today\n"
+    ")\n"
+    "SELECT \n"
+    "  t.fiscal_year, \n"
+    "  t.fiscal_quarter, \n"
+    "  SUM(t.target_revenue) AS target_revenue, \n"
+    "  f.net_revenue\n"
+    "FROM targets t\n"
+    "JOIN stores s ON t.store_id = s.store_id\n"
+    "JOIN last_q lq ON t.fiscal_year = lq.last_fy AND "
+    "t.fiscal_quarter = lq.last_fq\n"
+    "LEFT JOIN finance_closed_totals f ON f.fiscal_year = "
+    "t.fiscal_year AND f.fiscal_quarter = t.fiscal_quarter AND "
+    "f.region = 'North'\n"
+    "WHERE s.region = 'North'\n"
+    "GROUP BY t.fiscal_year, t.fiscal_quarter, f.net_revenue\n"
+)

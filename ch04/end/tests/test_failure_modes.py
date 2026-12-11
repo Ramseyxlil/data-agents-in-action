@@ -1,10 +1,15 @@
 """Checks for queries that run cleanly and give a wrong number."""
 
+import json
+from pathlib import Path
+
+import pytest
 from failure_modes import (
     conjuncts,
     constant_filters,
     fanout_check,
     grain_check,
+    keyless_join_check,
     left_join_filter_check,
     parse,
     question_grain,
@@ -13,7 +18,14 @@ from failure_modes import (
 from questions import NORTH_NET_FY2027_Q1, QUESTIONS
 from sandbox import run
 from sqlglot import exp
-from trace_cases import H4_LEFT_JOIN_FILTER
+from trace_cases import (
+    H2_KEYLESS_JOIN,
+    H2_LOOKUP_BY_LAST_Q,
+    H2_LOOKUP_BY_QUARTER,
+    H4_LEFT_JOIN_FILTER,
+)
+
+RESULTS = Path(__file__).resolve().parents[1] / "results"
 
 LAST_QUARTER = "What was North's revenue last quarter?"
 WITH_RETURNS = NORTH_NET_FY2027_Q1.replace(
@@ -207,3 +219,72 @@ def test_nothing_aggregated_from_the_left_is_not_flagged():
 def test_the_left_join_filter_really_sums_every_region(kora_db):
     rows = run(H4_LEFT_JOIN_FILTER, kora_db)["rows"]
     assert rows[1] == ["2026-08-03", 616308.61]
+
+
+def test_a_keyless_join_is_flagged_for_the_right_reason():
+    # The left join check once fired three times here, about targets
+    # rows. The target was right. The finance row was summed ten
+    # times, once per North store.
+    assert keyless_join_check(H2_KEYLESS_JOIN) == [
+        "finance_closed_totals is joined to stores and targets with no "
+        "key, only filters, so each of its rows is attached to every "
+        "row they have. SUM(f.net_revenue) counts it once per row. Join "
+        "it on a column they share, or total it in its own query or "
+        "CTE."]
+    assert left_join_filter_check(H2_KEYLESS_JOIN) == []
+
+
+def test_the_keyless_join_really_sums_tenfold(kora_db):
+    row = run(H2_KEYLESS_JOIN, kora_db)["rows"][0]
+    assert row == [1635356.31, 15862956.3]
+
+
+@pytest.mark.parametrize("sql", [H2_LOOKUP_BY_QUARTER,
+                                 H2_LOOKUP_BY_LAST_Q])
+def test_a_correct_lookup_by_constant_is_quiet(sql):
+    # f.region = 'North' picks the finance row shown beside the
+    # target, so neither check may speak.
+    assert left_join_filter_check(sql) == []
+    assert keyless_join_check(sql) == []
+
+
+def test_a_filter_only_join_is_not_keyless():
+    assert keyless_join_check(H4_LEFT_JOIN_FILTER) == []
+
+
+def test_a_range_join_is_a_key():
+    sql = ("SELECT SUM(o.revenue) FROM weeks wr LEFT JOIN orders o "
+           "ON o.order_date BETWEEN wr.week_start AND wr.week_end")
+    assert "BETWEEN wr.week_start AND wr.week_end" in H4_LEFT_JOIN_FILTER
+    assert keyless_join_check(sql) == []
+
+
+def test_one_row_ctes_side_by_side_are_not_keyless():
+    h2 = next(q for q in QUESTIONS if q.id == "h2")
+    assert "FROM actual, goal" in h2.truth_sql
+    assert keyless_join_check(h2.truth_sql) == []
+
+
+def saved_sql():
+    """Every run_sql query in the saved scorecards."""
+    found = []
+    for path in sorted(RESULTS.glob("scorecard_*.json")):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        records = data if isinstance(data, list) else data["records"]
+        found += [step["sql"] for record in records
+                  for step in record["trace"]
+                  if step["step"] == "run_sql"
+                  and isinstance(step.get("sql"), str)]
+    return found
+
+
+def test_keyless_join_fires_only_on_the_real_bug():
+    saved = saved_sql()
+    if not saved:
+        pytest.skip("No saved scorecards in ch04/end/results/. They "
+                    "stay out of git; run scorecard.py to make some.")
+    truth = [sql for q in QUESTIONS
+             for sql in [q.truth_sql] + [a.truth_sql
+                                         for a in q.alternates]]
+    flagged = {sql for sql in saved + truth if keyless_join_check(sql)}
+    assert flagged == {H2_KEYLESS_JOIN}

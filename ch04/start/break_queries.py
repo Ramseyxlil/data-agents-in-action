@@ -23,6 +23,7 @@ from checks import check_query, explain  # noqa: E402
 from failure_modes import (  # noqa: E402
     fanout_check,
     grain_check,
+    keyless_join_check,
     left_join_filter_check,
     reconcile,
 )
@@ -150,6 +151,20 @@ WHERE s.region = 'North'
   AND o.order_date BETWEEN DATE '2026-08-03' AND DATE '2026-08-09'
 """
 
+# h2, guards on: finance_closed_totals joined with no key, only
+# filters, so its one North row is summed once per North store.
+KEYLESS_JOIN = """
+SELECT
+  COALESCE(SUM(t.target_revenue),0) AS target_revenue,
+  COALESCE(SUM(f.net_revenue),0) AS actual_revenue
+FROM stores s
+LEFT JOIN targets t ON t.store_id = s.store_id AND t.fiscal_year = 2027
+  AND t.fiscal_quarter = 1
+LEFT JOIN finance_closed_totals f ON f.region = 'North'
+  AND f.fiscal_year = 2027 AND f.fiscal_quarter = 1
+WHERE s.region = 'North';
+"""
+
 # h1, guards off: the largest year and the largest quarter, each from
 # its own row, then the lookup for a quarter that was never closed.
 TWO_MAXIMUMS = """
@@ -267,6 +282,12 @@ WHERE s.region = 'North' AND t.fiscal_year = 2027
          why="first: North's orders that week with the query's own "
              "status rule (none), so the gap is the ON clause alone. "
              "Second: completed orders, the business answer."),
+    case("f7", "wrong", "a join with no key, written by the agent",
+         KEYLESS_JOIN, BY_ID["h2"].question,
+         [("money", NORTH_NET_FY2027_Q1)],
+         column="actual_revenue",
+         why="actual_revenue is scored; target_revenue must be "
+             "1,635,356.31"),
     case("n3", "wrong", "two maximums from different rows",
          TWO_MAXIMUMS, BY_ID["h1"].question,
          [("count", LATEST_CLOSED_QUARTER)],
@@ -333,6 +354,7 @@ def after_step(record, result, db_path, index):
     sql, question = record["sql"], record["question"]
     warnings = fanout_check(sql, db_path)
     warnings += left_join_filter_check(sql)
+    warnings += keyless_join_check(sql)
     warnings += grain_check(sql, question, index) if question else []
     checked = reconcile(result, question, db_path)
     if checked["status"] == "mismatch":
@@ -481,6 +503,9 @@ def print_summary(records):
     print()
     print("reconcile caught f1, f4 and f5 only because finance has "
           "closed that period.")
+    print("f7 asks about a target, so reconcile stays out of it. The "
+          "keyless join check")
+    print("catches it from the SQL alone.")
     print("n1 and n2 make the same kinds of mistake where no closed "
           "total exists.")
     print("n3's period looks real. Only its next query, which finds "

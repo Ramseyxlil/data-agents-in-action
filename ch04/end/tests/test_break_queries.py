@@ -6,6 +6,7 @@ import trace_cases
 from break_queries import (
     ALIAS_REUSED,
     CASES,
+    KEYLESS_JOIN,
     LEFT_JOIN_FILTER,
     MISSING_PERIOD,
     TWO_MAXIMUMS,
@@ -26,6 +27,7 @@ def words(sql):
 
 @pytest.mark.parametrize("ours, theirs", [
     (LEFT_JOIN_FILTER, trace_cases.H4_LEFT_JOIN_FILTER),
+    (KEYLESS_JOIN, trace_cases.H2_KEYLESS_JOIN),
     (TWO_MAXIMUMS, trace_cases.H1_TWO_MAXIMUMS),
     (MISSING_PERIOD, trace_cases.H1_MISSING_PERIOD),
     # Only change: IN for =, which DuckDB needs to run it.
@@ -71,7 +73,9 @@ def test_a_left_join_filter_is_warned_and_wrong(kora_db, index):
     assert [r["value"] for r in record["right"]] == [115282.97,
                                                      112600.72]
     assert record["verdict"] == "WRONG"
-    assert record["failure_checks"]["warnings"][0].startswith(
+    warnings = record["failure_checks"]["warnings"]
+    assert len(warnings) == 1
+    assert warnings[0].startswith(
         "The condition s.region = 'North' is in the ON clause")
 
 
@@ -85,3 +89,25 @@ def test_two_maximums_are_reported_honestly(kora_db, index):
     assert record["caught_by"] == []
     assert "check the joins and the date range" in \
         record["followup_hint"]
+
+
+def test_a_keyless_join_is_warned_for_the_right_reason(kora_db, index):
+    record = run_case(dict(BY_ID["f7"]), kora_db, index)
+    assert record["value"] == 15862956.3
+    assert record["right"] == [{"kind": "money", "value": 1586295.63}]
+    assert record["verdict"] == "WRONG"
+    after = record["failure_checks"]
+    assert after["status"] == "warned"
+    assert after["reconcile"] == "no_total"
+    assert len(after["warnings"]) == 1
+    assert after["warnings"][0].startswith(
+        "finance_closed_totals is joined to stores and targets with no "
+        "key")
+    row = run(KEYLESS_JOIN, kora_db)["rows"][0]
+    assert row[0] == 1635356.31
+
+
+@pytest.mark.parametrize("case_id", ["p1", "p2"])
+def test_right_answers_stay_silent(case_id, kora_db, index):
+    record = run_case(dict(BY_ID[case_id]), kora_db, index)
+    assert record["failure_checks"]["status"] == "silent"

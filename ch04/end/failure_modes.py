@@ -5,6 +5,9 @@ Each check looks for one known way to be wrong:
 - fanout_check: a join that repeats rows, so a SUM counts some twice.
 - left_join_filter_check: a filter in a LEFT JOIN's ON clause, which
   keeps every row it seems to filter out.
+- keyless_join_check: a table joined with no key, only filters, so
+  its rows are attached to every row before it and summed again and
+  again.
 - grain_check: a table too coarse for the question, like a quarterly
   table asked about a week.
 - reconcile: compares a revenue answer with finance's closed totals.
@@ -217,23 +220,36 @@ def source_names(select):
             if s is not None and isinstance(s.this, exp.Table)}
 
 
-# Listing 4.9: a filter that doesn't filter
+def used_elsewhere(select, join):
+    """Aliases with a column anywhere in select outside join's ON."""
+    on = join.args.get("on")
+    own = {id(c) for c in on.find_all(exp.Column)} if on else set()
+    used = set()
+    # CTE bodies are other SELECTs with their own aliases, so skip
+    # them. Anything else counts, even a subquery: seeing an alias
+    # used where it isn't can only keep the check quiet.
+    for column in select.walk(prune=lambda n: isinstance(n, exp.With)):
+        if isinstance(column, exp.Column) and id(column) not in own:
+            used.add(column.table)
+    return used
+
+
 def left_join_filter_check(sql):
     """Warn when a LEFT JOIN's ON holds a filter that removes nothing."""
     tree = parse(sql)
     warnings = []
     for select in tree.find_all(exp.Select) if tree else []:
-        where = select.args.get("where")
-        used = {c.table for c in where.find_all(exp.Column)} \
-            if where else set()
+        joins = {j.this.alias_or_name: j
+                 for j in select.args.get("joins") or []}
         aggregated = {c.table for e in select.expressions
                       for agg in e.find_all(exp.AggFunc)
                       for c in agg.find_all(exp.Column)}
         for condition, right, left in left_join_pins(select):
-            # A WHERE on the right table filters after all, and with
-            # nothing from the left table aggregated, no total is hit.
+            # Only a table joined just to filter is sure to be wrong.
+            # If its columns show up anywhere else, it is a source of
+            # values, and the condition may pick the right row.
             hit = sorted(aggregated & left)
-            if right in used or not hit:
+            if right in used_elsewhere(select, joins[right]) or not hit:
                 continue
             table = source_names(select).get(hit[0], hit[0])
             warnings.append(
@@ -241,6 +257,74 @@ def left_join_filter_check(sql):
                 f"LEFT JOIN, so it doesn't remove any {table} rows. "
                 f"Every row is still summed. Move it to WHERE, or use "
                 f"an inner JOIN.")
+    return list(dict.fromkeys(warnings))
+
+
+def links(part, alias):
+    """True if a condition may tie alias to another table."""
+    tables = {column.table for column in part.find_all(exp.Column)}
+    # An unqualified column could belong to either side, so it counts
+    # as a link. Any predicate links, not just =, so a BETWEEN on a
+    # date range does too.
+    return "" in tables or (alias in tables and len(tables) > 1)
+
+
+def keyless_joins(select, names):
+    """(alias, earlier aliases) per ON join to a real table that no
+    condition ties to an earlier table."""
+    source = select.args.get("from_")
+    earlier = [source.this.alias_or_name] if source else []
+    found = []
+    for join in select.args.get("joins") or []:
+        alias, on = join.this.alias_or_name, join.args.get("on")
+        # A comma join or CROSS JOIN has no ON. FROM actual, goal with
+        # two one-row CTEs is right, so those are left alone.
+        if on is not None and alias in names and not any(
+                links(part, alias) for part in conjuncts(on)):
+            found.append((alias, list(earlier)))
+        earlier.append(alias)
+    return found
+
+
+def aggregate_of(select, alias):
+    """The first SUM, AVG or COUNT in the select list over alias."""
+    for expression in select.expressions:
+        found = summed_aliases(expression, {alias})
+        if alias in found:
+            return found[alias]
+    return None
+
+
+def listed(names):
+    """'a', 'a and b', or 'a, b and c'."""
+    return names[0] if len(names) == 1 else \
+        ", ".join(names[:-1]) + " and " + names[-1]
+
+
+# Listing 4.9: a join with no key
+def keyless_join_check(sql):
+    """Warn when a joined table has no key, so its rows repeat."""
+    tree = parse(sql)
+    warnings = []
+    for select in tree.find_all(exp.Select) if tree else []:
+        here = source_names(select)
+        # Real tables only. A CTE or subquery may be one row, and
+        # attaching one row to every row repeats nothing.
+        names = {a: n for a, n in aliases(tree).items()
+                 if here.get(a) == n}
+        for alias, earlier in keyless_joins(select, names):
+            agg = aggregate_of(select, alias)
+            if agg is None:
+                continue      # nothing of it is added up, so no harm
+            before = listed(list(dict.fromkeys(
+                here.get(a, a) for a in earlier)))
+            they = "it has" if len(set(earlier)) == 1 else "they have"
+            warnings.append(
+                f"{names[alias]} is joined to {before} with no key, "
+                f"only filters, so each of its rows is attached to "
+                f"every row {they}. {agg} counts it once per row. "
+                f"Join it on a column they share, or total it in its "
+                f"own query or CTE.")
     return list(dict.fromkeys(warnings))
 
 

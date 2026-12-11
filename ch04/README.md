@@ -22,8 +22,10 @@ database. This chapter puts guards around every query:
   hint for free. Resending a query that just failed is called out.
 - Failure-mode checks (`failure_modes.py`) look at queries that ran
   cleanly: a join that repeats rows, a filter in a LEFT JOIN's ON
-  clause that filters nothing, a table too coarse for the question,
-  and a revenue number that disagrees with finance's closed totals.
+  clause that filters nothing, a table joined with no key so its rows
+  are summed once per row before it, a table too coarse for the
+  question, and a revenue number that disagrees with finance's closed
+  totals.
 
 The run_sql tool in `tools.py` sends each query through whichever
 guards are on. With every guard off, the agent behaves exactly as the
@@ -69,7 +71,8 @@ checks:
   wrong grain, and a calendar year instead of a fiscal one, each with
   its right answer from the truth SQL. Some are queries the model
   really wrote in a scorecard run: a fan-out, a filter in a LEFT
-  JOIN's ON clause, and two maximums taken from different rows.
+  JOIN's ON clause, a join with no key, and two maximums taken from
+  different rows.
 - Right: correct queries that look risky, which no guard should
   flag, like an alias reused inside a CTE.
 

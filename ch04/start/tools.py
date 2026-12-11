@@ -14,6 +14,7 @@ from checks import check_query, explain
 from failure_modes import (
     fanout_check,
     grain_check,
+    keyless_join_check,
     left_join_filter_check,
     reconcile,
 )
@@ -151,6 +152,7 @@ def after_checks(sql, result, db_path, index, question):
     """Warnings from the failure-mode checks on a clean result."""
     warnings = fanout_check(sql, db_path)
     warnings += left_join_filter_check(sql)
+    warnings += keyless_join_check(sql)
     warnings += grain_check(sql, question, index)
     checked = reconcile(result, question, db_path)
     if checked["status"] == "mismatch":
