@@ -122,7 +122,7 @@ def describe_schema(db_path):
                      for table, columns in tables.items())
 
 
-# Listing 4.17: the run_sql tool with every guard
+# Listing 4.11: the run_sql tool with every guard
 def guarded_run_sql(sql, db_path, guards, index, question, trace):
     """Run the model's SQL through every guard that is switched on."""
     if guards.checks:

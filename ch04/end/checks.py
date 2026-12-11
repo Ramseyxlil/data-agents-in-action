@@ -50,7 +50,7 @@ FILE_FUNCTIONS = {
 }
 
 
-# Listing 4.5: checking a query before it runs
+# Listing 4.3: checking a query before it runs
 def check_query(sql, index):
     """Every problem with sql, as sentences. Empty means it may run."""
     keyword = first_word(sql)
@@ -103,7 +103,6 @@ def function_name(node):
     return node.sql_name().lower()
 
 
-# Listing 4.6: refusing files and the network
 def file_problems(tree):
     """Problems if the query reads files, the network or settings."""
     problems = []

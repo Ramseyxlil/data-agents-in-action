@@ -42,7 +42,7 @@ TYPE_ERROR = re.compile(
     r"could not convert|Type mismatch", re.IGNORECASE)
 
 
-# Listing 4.9: choosing a repair hint
+# Listing 4.6: choosing a repair hint
 def hint_for(error, sql, index):
     """A hint for a failed query, or an empty one if error is None."""
     # TODO: query_tables(); with no error return empty_hint(). Otherwise
@@ -157,7 +157,6 @@ def uses_a_try(error, sql, index):
     return bool(bad)
 
 
-# Listing 4.10: a hint for a query that found nothing
 def empty_hint(sql, tables, index):
     """Real values for bad text filters, or a nudge if all are real."""
     bad, good = filter_values(sql, tables, index)

@@ -133,7 +133,7 @@ def repeats(table, columns, db_path):
     return (rows, distinct) if rows != distinct else None
 
 
-# Listing 4.12: finding joins that repeat rows
+# Listing 4.8: finding joins that repeat rows
 def inflating_joins(tree, names, db_path):
     """(table, key, rows, distinct, repeated aliases) per bad join."""
     found = []
@@ -169,7 +169,6 @@ def summed_aliases(tree, names):
     return found
 
 
-# Listing 4.13: the fan-out check
 def fanout_check(sql, db_path):
     """Warn when a join repeats the rows an aggregate adds up."""
     # TODO: parse, map aliases, find summed_aliases(). For each join from
@@ -209,7 +208,7 @@ def source_names(select):
             if s is not None and isinstance(s.this, exp.Table)}
 
 
-# Listing 4.14: a filter that doesn't filter
+# Listing 4.9: a filter that doesn't filter
 def left_join_filter_check(sql):
     """Warn when a LEFT JOIN's ON holds a filter that removes nothing."""
     tree = parse(sql)
@@ -244,7 +243,6 @@ def question_grain(question):
     return None
 
 
-# Listing 4.15: the grain check
 def grain_check(sql, question, index):
     """Warn when a table is coarser than the period asked about."""
     asked, tree = question_grain(question), parse(sql)
@@ -310,7 +308,7 @@ def trusted_total(question, db_path):
     return f"{region} {label}", sum(totals[key] for key in wanted)
 
 
-# Listing 4.16: reconciling with finance's totals
+# Listing 4.10: reconciling with finance's totals
 def reconcile(result, question, db_path):
     """Compare a revenue answer with finance's closed total."""
     # TODO: trusted_total(); none means status no_total. Take

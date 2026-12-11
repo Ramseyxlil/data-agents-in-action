@@ -79,7 +79,6 @@ TRACE_ROWS = 20
 PRINT_ROWS = 10
 
 
-# Listing 4.18: switching guards on and off
 @dataclass
 class Guards:
     """Which guards are on. Guards.off() is the naive agent."""
@@ -308,7 +307,7 @@ def found_nothing(output):
                         and all(value in (0, None) for value in rows[0]))
 
 
-# Listing 4.11: repair tries and their limit
+# Listing 4.7: repair tries and their limit
 def offer_repair(sql, output, session, result):
     """Add a hint to a failed or empty result; count certain mistakes."""
     failed = output["error"] is not None

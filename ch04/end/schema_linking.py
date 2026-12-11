@@ -55,7 +55,6 @@ FOREIGN_KEYS_SQL = """
 """
 
 
-# Listing 4.1: building the schema index
 def build_index(db_path):
     """Read tables, columns, short value lists and join paths once."""
     con = duckdb.connect(str(db_path), read_only=True)
@@ -128,7 +127,7 @@ def table_terms(table, info, table_names=()):
     return terms
 
 
-# Listing 4.2: scoring tables by the question's words
+# Listing 4.1: scoring tables by the question's words
 def score_tables(question, index):
     """Score each table by the question words it matches."""
     matches = {}                       # word -> {table: (weight, why)}
@@ -149,7 +148,7 @@ def score_tables(question, index):
     return scores, reasons
 
 
-# Listing 4.3: picking tables and the tables that join them
+# Listing 4.2: picking tables and the tables that join them
 def link(question, index, max_tables=5):
     """Pick the tables for a question, with a reason for each."""
     scores, reasons = score_tables(question, index)
@@ -207,7 +206,6 @@ def shortest_path(start, goal, graph):
     return []
 
 
-# Listing 4.4: the smaller schema the model sees
 def schema_text(linked):
     """The picked tables as schema lines, with their real values."""
     lines = []

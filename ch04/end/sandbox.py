@@ -32,7 +32,7 @@ def empty_result(error=None):
             "truncated": False, "error": error}
 
 
-# Listing 4.7: opening the sandbox
+# Listing 4.4: opening the sandbox
 def open_sandbox(db_path, memory_limit=MEMORY_LIMIT):
     """A read-only connection that can't reach files or change itself."""
     # DuckDB refuses every write on this connection, whatever the SQL.
@@ -70,7 +70,7 @@ def execute(sql, db_path, limit, timeout_s, memory_limit):
         con.close()
 
 
-# Listing 4.8: running a query in the sandbox
+# Listing 4.5: running a query in the sandbox
 def run(sql, db_path, max_rows=200, timeout_s=10,
         memory_limit=MEMORY_LIMIT):
     """Run one query in the sandbox. Never raises."""
