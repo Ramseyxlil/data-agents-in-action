@@ -1,0 +1,88 @@
+# Kora's semantic model: each business measure is defined once, here.
+#
+# The agent never sees these SQL fragments. It asks for measures and
+# dimensions by name, and semantic.py turns the request into SQL. So
+# "net revenue" means the same thing in every answer, and fixing a
+# definition means changing one line in this file.
+
+name: kora_sales
+description: >-
+  Kora's sales measures, defined the way finance counts them. Ask for
+  measures by name, optionally grouped and filtered by dimensions.
+
+dimensions:
+  region:
+    type: string
+    description: >-
+      The store's sales region: North, South, East, West or Online.
+  fiscal_year:
+    type: integer
+    description: >-
+      Kora's fiscal year. It starts on 1 May and is named after the
+      calendar year it ends in, so fiscal year 2027 runs from May 2026
+      to April 2027.
+  fiscal_quarter:
+    type: integer
+    description: >-
+      Quarter of the fiscal year, 1 to 4. Quarter 1 is May to July.
+  week_start:
+    type: date
+    description: >-
+      The Monday a week starts on, as YYYY-MM-DD. Weeks run Monday to
+      Sunday.
+
+measures:
+  net_revenue:
+    fact: invoices
+    expression: SUM(i.revenue)
+    description: >-
+      Net invoiced revenue in USD, the revenue number finance reports.
+      Counted on the invoice date.
+  target_revenue:
+    fact: targets
+    expression: SUM(t.target_revenue)
+    description: >-
+      The revenue target in USD, set per store for each fiscal
+      quarter, on net revenue. Has no week_start.
+  completed_order_revenue:
+    fact: orders
+    expression: SUM(o.revenue)
+    description: >-
+      Revenue of completed orders in USD, counted on the order date.
+      Up to date every day, so it is the measure for weekly figures.
+
+# Where each measure's rows come from, and how every dimension is
+# reached from there. The joins live here, not in the model's head.
+# Every fact must say how to reach region, because that is the column
+# the access rule filters on.
+facts:
+  invoices:
+    from: invoices i
+    joins:
+      - JOIN orders o ON i.order_id = o.order_id
+      - JOIN stores s ON o.store_id = s.store_id
+      - JOIN fiscal_calendar c ON i.invoice_date = c.calendar_date
+    dimensions:
+      region: s.region
+      fiscal_year: c.fiscal_year
+      fiscal_quarter: c.fiscal_quarter
+      week_start: c.fiscal_week_start
+  targets:
+    from: targets t
+    joins:
+      - JOIN stores s ON t.store_id = s.store_id
+    dimensions:
+      region: s.region
+      fiscal_year: t.fiscal_year
+      fiscal_quarter: t.fiscal_quarter
+  orders:
+    from: orders o
+    joins:
+      - JOIN stores s ON o.store_id = s.store_id
+      - JOIN fiscal_calendar c ON o.order_date = c.calendar_date
+    where: o.status = 'completed'
+    dimensions:
+      region: s.region
+      fiscal_year: c.fiscal_year
+      fiscal_quarter: c.fiscal_quarter
+      week_start: c.fiscal_week_start

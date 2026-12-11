@@ -1,0 +1,42 @@
+# The functions in ch04/end that the reader writes, and the TODO hint
+# scripts/make_start.py leaves in their place in ch04/start.
+#
+# Rebuild ch04/start after changing ch04/end or this file:
+#     python scripts/make_start.py ch04
+#
+# Long hints can wrap over several lines. Extra spaces and line breaks
+# are squashed into single spaces.
+
+[stubs."schema_linking.py"]
+link = """
+    score_tables(), rank by score then name, keep max_tables with
+    "matches ..." reasons, add join_tables(), then return tables,
+    columns, values and the joins between picked tables."""
+
+[stubs."checks.py"]
+check_query = """
+    refuse a BLOCKED_KEYWORDS first word, parse with sqlglot's duckdb
+    dialect (a ParseError becomes a problem), require exactly one
+    statement, then add read_only_problems(), file_problems() and, if
+    those are clean, name_problems()."""
+
+[stubs."sandbox.py"]
+run = """
+    execute() with max_rows + 1 and the limits, turn
+    InterruptException, OutOfMemoryException and any other error
+    into result['error'], then cap rows and set truncated."""
+
+[stubs."repair.py"]
+hint_for = """
+    query_tables(); with no error return empty_hint(). Otherwise try
+    MISSING_COLUMN (column_hint), MISSING_TABLE (table_hint), then
+    TYPE_ERROR (type_hint). Return None if nothing fits."""
+
+[stubs."failure_modes.py"]
+fanout_check = """
+    parse, map aliases, find summed_aliases(). For each join from
+    inflating_joins(), warn once per summed alias it repeats."""
+reconcile = """
+    trusted_total(); none means status no_total. Take
+    single_number() from the result and compare within 0.005: match
+    or mismatch, with both numbers in the message."""

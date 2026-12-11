@@ -107,6 +107,13 @@ PROVIDER_NAME_ALLOWED = {
     "ch03/start/ask.py",
     "ch03/start/who_sees_what.py",
     "ch03/start/compare_sources.py",
+    "ch04/end/models.py",
+    "ch04/end/ask.py",
+    "ch04/end/scorecard.py",
+    "ch04/end/tests/test_live.py",
+    "ch04/start/models.py",
+    "ch04/start/ask.py",
+    "ch04/start/scorecard.py",
 }
 
 # data/ holds the generated database, which git never sees, so it is

@@ -83,6 +83,9 @@ Chapters with code so far:
 - `ch03/`: chapter 3, connect the agent to real company data. A
   semantic model, an MCP server, and queries that run on behalf of
   the person asking.
+- `ch04/`: chapter 4, make the agent's SQL safe and correct. Schema
+  linking, checks before a query runs, a locked-down sandbox, repair
+  hints, and checks for answers that run cleanly but are wrong.
 
 ## Meet Kora
 

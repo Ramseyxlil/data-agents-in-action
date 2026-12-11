@@ -8,3 +8,5 @@ anthropic>=2.6
 # Chapter 3: an MCP server and client, and a YAML semantic model.
 mcp>=2.3
 pyyaml>=6.0
+# Chapter 4: parse SQL to check it before it runs.
+sqlglot>=30.40
