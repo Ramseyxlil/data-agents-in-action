@@ -3,39 +3,42 @@
 The naive agent sent whatever SQL the model wrote straight to the
 database. This chapter puts guards around every query:
 
-- Schema linking (`schema_linking.py`) shows the model only the
-  tables a question needs, with the real values of short text columns
-  like `region` and `status`, and says why it picked each table.
-- Checks (`checks.py`) parse the SQL with sqlglot before it runs.
-  One statement, reads only, no files or network, and only tables and
-  columns that exist. DuckDB's EXPLAIN then catches what the parse
-  can't. A check blocks only when it is certain. Anything it can't
-  be sure of goes on to EXPLAIN.
-- The sandbox (`sandbox.py`) runs the query on a read-only connection
-  with no file or network access, a memory limit, two threads and a
-  timeout, and locks those settings so the query can't undo them.
-- Repair (`repair.py`) adds a hint when a query fails or finds
-  nothing: the closest real names, a column's real type, or the
-  values a text column really holds. Only certain mistakes cost one
-  of the agent's two tries: an error, a blocked query, or a filter
-  value that doesn't exist. An empty result that may be right gets a
-  hint for free. Resending a query that just failed is called out.
-- Failure-mode checks (`failure_modes.py`) look at queries that ran
-  cleanly: a join that repeats rows, a filter in a LEFT JOIN's ON
-  clause that filters nothing, a table joined with no key so its rows
-  are summed once per row before it, a table too coarse for the
-  question, and a revenue number that disagrees with finance's closed
-  totals.
+- Schema linking ([`schema_linking.py`](end/schema_linking.py)) shows
+  the model only the tables a question needs, with the real values of
+  short text columns like `region` and `status`, and says why it
+  picked each table.
+- Checks ([`checks.py`](end/checks.py)) parse the SQL with sqlglot
+  before it runs. One statement, reads only, no files or network, and
+  only tables and columns that exist. DuckDB's EXPLAIN then catches
+  what the parse can't. A check blocks only when it is certain.
+  Anything it can't be sure of goes on to EXPLAIN.
+- The sandbox ([`sandbox.py`](end/sandbox.py)) runs the query on a
+  read-only connection with no file or network access, a memory
+  limit, two threads and a timeout, and locks those settings so the
+  query can't undo them.
+- Repair ([`repair.py`](end/repair.py)) adds a hint when a query
+  fails or finds nothing: the closest real names, a column's real
+  type, or the values a text column really holds. Only certain
+  mistakes cost one of the agent's two tries: an error, a blocked
+  query, or a filter value that doesn't exist. An empty result that
+  may be right gets a hint for free. Resending a query that just
+  failed is called out.
+- Failure-mode checks ([`failure_modes.py`](end/failure_modes.py))
+  look at queries that ran cleanly: a join that repeats rows, a
+  filter in a LEFT JOIN's ON clause that filters nothing, a table
+  joined with no key so its rows are summed once per row before it, a
+  table too coarse for the question, and a revenue number that
+  disagrees with finance's closed totals.
 
-The run_sql tool in `tools.py` sends each query through whichever
-guards are on. With every guard off, the agent behaves exactly as the
-naive one did, so you can compare the two.
+The run_sql tool in [`tools.py`](end/tools.py) sends each query
+through whichever guards are on. With every guard off, the agent
+behaves exactly as the naive one did, so you can compare the two.
 
 Some wrong answers get past every guard. A query on the wrong table,
 or one that filters on the wrong kind of year, runs cleanly and
 returns a number. Only `reconcile` can catch that, and only for a
-region and period finance has already closed. `break_queries.py`
-shows both cases.
+region and period finance has already closed.
+[`break_queries.py`](end/break_queries.py) shows both cases.
 
 The agent runs as one service account that can read every table.
 There is no sign-in, token or MCP server in this chapter. Everything
@@ -132,12 +135,13 @@ little.
 
 ## start/ and end/
 
-`end/` is the finished code. `start/` is the same code with the
-functions you write in the chapter replaced by TODOs. Don't edit
-`start/` by hand. It is built from `end/` and `start_stubs.toml`:
+[`end/`](end/) is the finished code. [`start/`](start/) is the same
+code with the functions you write in the chapter replaced by TODOs.
+Don't edit `start/` by hand. It is built from `end/` and
+[`start_stubs.toml`](start_stubs.toml):
 
 ```bash
 python scripts/make_start.py ch04
 ```
 
-The listings the chapter prints are in [LISTINGS.md](LISTINGS.md).
+The listings the chapter prints are in [`LISTINGS.md`](LISTINGS.md).

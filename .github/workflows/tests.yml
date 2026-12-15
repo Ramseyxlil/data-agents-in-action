@@ -33,5 +33,9 @@ jobs:
       - name: Check line length
         run: python scripts/check_line_length.py
 
+      # A README link to a moved or renamed file is a dead end for readers.
+      - name: Check links
+        run: python scripts/check_links.py
+
       - name: Run tests
         run: pytest

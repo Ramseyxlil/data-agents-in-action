@@ -48,42 +48,43 @@ python scripts/setup_kora.py
 pytest
 ```
 
-The `setup_kora.py` step builds Kora's database and writes it to
-`data/kora.duckdb` (about 70 MB). It takes about 30 seconds on a
-normal laptop and prints a row count for every table when it is done.
-If the database is already there, the script leaves it alone. Add
-`--force` to rebuild it. The same seed gives the same data every time,
-so a rebuild never changes the book's numbers.
+The [`setup_kora.py`](scripts/setup_kora.py) step builds Kora's
+database and writes it to `data/kora.duckdb` (about 70 MB). It takes
+about 30 seconds on a normal laptop and prints a row count for every
+table when it is done. If the database is already there, the script
+leaves it alone. Add `--force` to rebuild it. The same seed gives the
+same data every time, so a rebuild never changes the book's numbers.
 
-`requirements-dev.txt` installs everything in `requirements.txt` plus
-pytest and ruff. If you only want to run the agent and not the tests,
+[`requirements-dev.txt`](requirements-dev.txt) installs everything in
+[`requirements.txt`](requirements.txt) plus pytest and ruff. If you
+only want to run the agent and not the tests,
 `pip install -r requirements.txt` is enough.
 
 ## How the repo is organized
 
 | Folder | What's in it |
 | --- | --- |
-| `kora/` | Kora's dataset generator (built in chapter 1, see appendix A) |
-| `ch01` to `ch11` | Code for each chapter. From chapter 2 on, each chapter has a `start/` folder (where the chapter begins) and an `end/` folder (the finished code), so you can jump in at any chapter. |
-| `appendix-a/` | Setting up the project and the sample dataset |
-| `appendix-b/` | The evaluation dataset starter kit |
-| `appendix-c/` | A governance and security review checklist |
-| `scripts/` | Setup and helper scripts |
-| `tests/` | Tests. Each chapter's tests are its definition of done. |
-| `data/` | Where your local Kora database is written. Not committed to git. |
+| [`kora/`](kora/) | Kora's dataset generator (built in chapter 1, see appendix A) |
+| [`ch01`](ch01/) to [`ch11`](ch11/) | Code for each chapter. From chapter 2 on, each chapter has a `start/` folder (where the chapter begins) and an `end/` folder (the finished code), so you can jump in at any chapter. |
+| [`appendix-a/`](appendix-a/) | Setting up the project and the sample dataset |
+| [`appendix-b/`](appendix-b/) | The evaluation dataset starter kit |
+| [`appendix-c/`](appendix-c/) | A governance and security review checklist |
+| [`scripts/`](scripts/) | Setup and helper scripts |
+| [`tests/`](tests/) | Tests. Each chapter's tests are its definition of done. |
+| [`data/`](data/) | Where your local Kora database is written. Not committed to git. |
 
 Chapters with code so far:
 
-- `ch01/`: chapter 1, why data agents. The wrong revenue query
-  (listing 1.1) and the numbers the chapter quotes.
-- `ch02/`: chapter 2, your first working data agent. A plain Python
-  agent loop with a run_sql tool and a structured answer.
-- `ch03/`: chapter 3, connect the agent to real company data. A
-  semantic model, an MCP server, and queries that run on behalf of
+- [`ch01/`](ch01/): chapter 1, why data agents. The wrong revenue
+  query (listing 1.1) and the numbers the chapter quotes.
+- [`ch02/`](ch02/): chapter 2, your first working data agent. A plain
+  Python agent loop with a run_sql tool and a structured answer.
+- [`ch03/`](ch03/): chapter 3, connect the agent to real company data.
+  A semantic model, an MCP server, and queries that run on behalf of
   the person asking.
-- `ch04/`: chapter 4, make the agent's SQL safe and correct. Schema
-  linking, checks before a query runs, a locked-down sandbox, repair
-  hints, and checks for answers that run cleanly but are wrong.
+- [`ch04/`](ch04/): chapter 4, make the agent's SQL safe and correct.
+  Schema linking, checks before a query runs, a locked-down sandbox,
+  repair hints, and checks for answers that run cleanly but are wrong.
 
 ## Meet Kora
 
@@ -105,7 +106,7 @@ You pick a model provider with the `MODEL_PROVIDER` setting in your
 
 You only fill in the settings for the provider you chose. Keys always
 live in `.env` and never in code. The `.env` file is listed in
-`.gitignore`, so git will not pick it up by accident.
+[`.gitignore`](.gitignore), so git will not pick it up by accident.
 
 ## Running the tests
 
@@ -115,15 +116,18 @@ From the repo root, with your virtual environment active:
 pytest
 ```
 
-Two more checks run in CI on every push, and you can run them yourself:
+Three more checks run in CI on every push, and you can run them
+yourself:
 
 ```bash
 python scripts/check_line_length.py
 ruff check .
+python scripts/check_links.py
 ```
 
 The first one keeps every code line at 76 characters or fewer, the
-width the book prints at. The second one is a linter.
+width the book prints at. The second one is a linter. The third makes
+sure every link in the READMEs points to a file that exists.
 
 The Kora tests build the database a few times to prove it comes out
 the same on every run, so the full suite takes a couple of minutes.
@@ -135,4 +139,4 @@ page: [link added at MEAP launch]
 
 ## License
 
-Code is released under the MIT License. See [LICENSE](LICENSE).
+Code is released under the MIT License. See [`LICENSE`](LICENSE).

@@ -13,21 +13,23 @@ of the book.
 
 ## The folders
 
-- `start/` is where the chapter begins. The files are all there, with
-  the functions you write left as `raise NotImplementedError` and a
-  TODO saying what goes in. `ask.py`, `break_it.py` and
-  `questions.py` are complete, because you write the agent, not the
-  harness.
-- `end/` is the finished code, with tests.
+- [`start/`](start/) is where the chapter begins. The files are all
+  there, with the functions you write left as
+  `raise NotImplementedError` and a TODO saying what goes in.
+  [`ask.py`](end/ask.py), [`break_it.py`](end/break_it.py) and
+  [`questions.py`](end/questions.py) are complete, because you write
+  the agent, not the harness.
+- [`end/`](end/) is the finished code, with tests.
 
-`start/` is generated from `end/` by `scripts/make_start.py`, using
-the list of functions in `start_stubs.toml`. After changing `end/`,
-rebuild it with `python scripts/make_start.py ch02`.
+`start/` is generated from `end/` by
+[`scripts/make_start.py`](../scripts/make_start.py), using the list of
+functions in [`start_stubs.toml`](start_stubs.toml). After changing
+`end/`, rebuild it with `python scripts/make_start.py ch02`.
 
 ## Set your key
 
-Copy `.env.example` to `.env` in the repo root and fill in one
-provider:
+Copy [`.env.example`](../.env.example) to `.env` in the repo root and
+fill in one provider:
 
 ```bash
 MODEL_PROVIDER=openai
@@ -50,9 +52,9 @@ python ch02/end/break_it.py --runs 3
 ```
 
 `--trace` prints every step: the SQL the model wrote, how many rows
-came back, and any error. `break_it.py` asks every question in
-`questions.py`, scores each answer against the right one, and saves
-the full run to `end/results/`.
+came back, and any error. [`break_it.py`](end/break_it.py) asks every
+question in [`questions.py`](end/questions.py), scores each answer
+against the right one, and saves the full run to `end/results/`.
 
 ## Test it
 
@@ -62,3 +64,5 @@ pytest ch02/end/tests
 
 These tests use a fake model, so they need no key and cost nothing.
 To try one real question per provider, run `pytest -m live`.
+
+The listings the chapter prints are in [`LISTINGS.md`](LISTINGS.md).
