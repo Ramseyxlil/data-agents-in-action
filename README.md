@@ -27,7 +27,7 @@ git clone https://github.com/Ramseyxlil/data-agents-in-action.git
 cd data-agents-in-action
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 cp .env.example .env
 # Open .env and add your API key
 python scripts/setup_kora.py
@@ -41,7 +41,7 @@ git clone https://github.com/Ramseyxlil/data-agents-in-action.git
 cd data-agents-in-action
 python -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 Copy-Item .env.example .env
 # Open .env and add your API key
 python scripts/setup_kora.py
@@ -55,11 +55,9 @@ If the database is already there, the script leaves it alone. Add
 `--force` to rebuild it. The same seed gives the same data every time,
 so a rebuild never changes the book's numbers.
 
-To run the tests and the style checks, install the developer tools too:
-
-```bash
-pip install -r requirements-dev.txt
-```
+`requirements-dev.txt` installs everything in `requirements.txt` plus
+pytest and ruff. If you only want to run the agent and not the tests,
+`pip install -r requirements.txt` is enough.
 
 ## How the repo is organized
 
